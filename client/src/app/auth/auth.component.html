@@ -1,0 +1,215 @@
+<div class="auth-wrapper">
+  <div *ngIf="notification()" class="toast" [class]="notification()?.type">
+    <i
+      class="fa-solid"
+      [class.fa-check-circle]="notification()?.type === 'success'"
+      [class.fa-exclamation-circle]="notification()?.type === 'error'"></i>
+    {{ notification()?.msg }}
+  </div>
+
+  <div class="auth-container shadow-xl">
+    <div class="banner-side">
+      <div class="banner-content">
+        <div class="logo-badge">EmpowerHR</div>
+        <h1>Simplify Your <br><span class="text-blue">Employee Management</span></h1>
+        <p>The modern Employee Management System designed for scale, speed, and simplicity.</p>
+      </div>
+    </div>
+
+    <div class="form-side">
+      <div class="auth-card">
+        <form *ngIf="isLogin()" [formGroup]="loginForm" class="animate-fade" novalidate (ngSubmit)="submitLogin()">
+          <h2 class="title">Sign In</h2>
+          <p class="subtitle">Welcome back! Please enter your details.</p>
+
+          <div class="form-group">
+            <label>Username / Email</label>
+            <input type="text" formControlName="identifier" placeholder="Enter username or email" />
+            <small class="err-msg" *ngIf="shouldShowError('identifier', 'login')">
+              {{ getErrorMessage('identifier', 'login') }}
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Password</label>
+            <div class="input-box">
+              <input
+                [type]="showLoginPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="••••••••" />
+              <button type="button" class="password-toggle" (click)="togglePassword('login')" aria-label="Toggle password visibility">
+                <i class="fa-solid" [class.fa-eye]="!showLoginPassword" [class.fa-eye-slash]="showLoginPassword"></i>
+              </button>
+            </div>
+            <small class="err-msg" *ngIf="shouldShowError('password', 'login')">
+              {{ getErrorMessage('password', 'login') }}
+            </small>
+          </div>
+
+          <div class="flex-justify">
+            <span class="text-link" (click)="showReset()">Forgot password?</span>
+          </div>
+
+          <button class="btn-primary" type="submit">Login</button>
+
+          <p class="footer-note">
+            Don't have an account? <span (click)="toggleForm()">Create one now</span>
+          </p>
+        </form>
+
+        <form *ngIf="!isLogin() && !isReset()" [formGroup]="registerForm" class="animate-fade" novalidate (ngSubmit)="submitRegister()">
+          <h2 class="title">Create Account</h2>
+          <p class="subtitle">Please fill the details carefully.</p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>First Name</label>
+              <input formControlName="firstName" placeholder="John" />
+              <small class="err-msg" *ngIf="shouldShowError('firstName', 'register')">{{ getErrorMessage('firstName', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Last Name</label>
+              <input formControlName="lastName" placeholder="Doe" />
+              <small class="err-msg" *ngIf="shouldShowError('lastName', 'register')">{{ getErrorMessage('lastName', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Username</label>
+              <input formControlName="username" placeholder="johndoe123" />
+              <small class="err-msg" *ngIf="shouldShowError('username', 'register')">{{ getErrorMessage('username', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Employee ID</label>
+              <input formControlName="empId" placeholder="101" />
+              <small class="err-msg" *ngIf="shouldShowError('empId', 'register')">{{ getErrorMessage('empId', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Email Address</label>
+              <input formControlName="email" placeholder="john@company.com" />
+              <small class="err-msg" *ngIf="shouldShowError('email', 'register')">{{ getErrorMessage('email', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Birthday</label>
+              <input type="date" formControlName="dob" />
+              <small class="err-msg" *ngIf="shouldShowError('dob', 'register')">{{ getErrorMessage('dob', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Gender</label>
+              <select formControlName="gender">
+                <option value="">Select Gender</option>
+                <option value="MALE">Male</option>
+                <option value="FEMALE">Female</option>
+                <option value="OTHER">Other</option>
+              </select>
+              <small class="err-msg" *ngIf="shouldShowError('gender', 'register')">{{ getErrorMessage('gender', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input formControlName="contactNumber" placeholder="9876543210" />
+              <small class="err-msg" *ngIf="shouldShowError('contactNumber', 'register')">{{ getErrorMessage('contactNumber', 'register') }}</small>
+            </div>
+
+            <div class="form-group">
+              <label>Profile Picture</label>
+              <input type="file" accept="image/*" (change)="onProfilePicSelected($event)" />
+              <div class="upload-note" *ngIf="isUploadingProfilePic()">Uploading image...</div>
+              <div class="profile-upload-preview" *ngIf="profilePreview()">
+                <img [src]="profilePreview()" alt="Profile preview" />
+                <span>{{ registerForm.controls.profilePic.value ? 'Image ready to save' : 'Preview available' }}</span>
+              </div>
+              <small class="err-msg" *ngIf="registerForm.controls.profilePic.errors?.['uploadFailed']">
+                {{ registerForm.controls.profilePic.errors?.['uploadFailed'] }}
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>Designation Role</label>
+              <select formControlName="role">
+                <option value="HR">HR</option>
+                <option value="MANAGER">Manager</option>
+                <option value="EMPLOYEE">Employee</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Current Location</label>
+              <input formControlName="location" placeholder="City, Country" />
+            </div>
+
+            <div class="form-group">
+              <label>Password</label>
+              <div class="input-box">
+                <input
+                  [type]="showRegisterPassword ? 'text' : 'password'"
+                  formControlName="password"
+                  (input)="checkPasswordStrength()"
+                  placeholder="Minimum 9 characters" />
+                <button type="button" class="password-toggle" (click)="togglePassword('register')" aria-label="Toggle password visibility">
+                  <i class="fa-solid" [class.fa-eye]="!showRegisterPassword" [class.fa-eye-slash]="showRegisterPassword"></i>
+                </button>
+              </div>
+              <div class="strength-box">
+                <div class="strength-track">
+                  <div class="strength-fill" [style.width.%]="strengthPercent()" [class]="passwordStrength().toLowerCase()"></div>
+                </div>
+                <span class="strength-text" [class]="passwordStrength().toLowerCase()">{{ passwordStrength() || 'Required' }}</span>
+              </div>
+              <small class="err-msg" *ngIf="shouldShowError('password', 'register')">{{ getErrorMessage('password', 'register') }}</small>
+            </div>
+          </div>
+
+          <button class="btn-primary" type="submit" [disabled]="isUploadingProfilePic()">Register</button>
+
+          <p class="footer-note">
+            Already have an account? <span (click)="toggleForm()">Sign In</span>
+          </p>
+        </form>
+
+        <div *ngIf="isReset()" class="auth-card animate-fade">
+          <h2 class="title">Reset Password</h2>
+
+          <div *ngIf="!otpSent()">
+            <div class="form-group">
+              <label>Email</label>
+              <input [(ngModel)]="resetData.email" type="email" placeholder="Enter your email" />
+            </div>
+            <button class="btn-primary" (click)="sendOtp()">Send OTP</button>
+            <p class="footer-note">Back to Login <span (click)="toggleForm()">Sign In</span></p>
+          </div>
+
+          <div *ngIf="otpSent() && !otpVerified()">
+            <div class="form-group">
+              <label>Enter OTP</label>
+              <input [(ngModel)]="resetData.otp" placeholder="Enter OTP" />
+            </div>
+            <button class="btn-primary" (click)="verifyOtp()">Verify OTP</button>
+            <p class="footer-note">Back to Login <span (click)="toggleForm()">Sign In</span></p>
+          </div>
+
+          <div *ngIf="otpVerified()">
+            <div class="form-group">
+              <label>New Password</label>
+              <div class="input-box">
+                <input
+                  [type]="showResetPassword ? 'text' : 'password'"
+                  [(ngModel)]="resetData.newPassword"
+                  placeholder="New password" />
+                <button type="button" class="password-toggle" (click)="togglePassword('reset')" aria-label="Toggle password visibility">
+                  <i class="fa-solid" [class.fa-eye]="!showResetPassword" [class.fa-eye-slash]="showResetPassword"></i>
+                </button>
+              </div>
+            </div>
+            <button class="btn-primary" (click)="resetPassword()">Update Password</button>
+            <p class="footer-note">Back to Login <span (click)="toggleForm()">Sign In</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

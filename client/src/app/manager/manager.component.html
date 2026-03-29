@@ -1,0 +1,326 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<div class="panel-shell manager-theme" [class.light-theme]="theme() === 'light'" [class.sidebar-collapsed]="isSidebarCollapsed()">
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-head">
+        <button class="icon-btn" (click)="toggleSidebar()">
+          <i class="fa-solid" [class.fa-angle-left]="!isSidebarCollapsed()" [class.fa-angle-right]="isSidebarCollapsed()"></i>
+        </button>
+        @if (!isSidebarCollapsed()) {
+          <div>
+            <h2 class="brand-title">EmpowerHR</h2>
+          </div>
+        }
+      </div>
+
+      <nav class="nav-list">
+        @for (item of menuItems; track item.view) {
+          <button class="nav-item" [class.active]="activeNav() === item.view" (click)="activeNav.set(item.view)">
+            <i [class]="item.icon"></i>
+            @if (!isSidebarCollapsed()) {
+              <span>{{ item.label }}</span>
+            }
+          </button>
+        }
+      </nav>
+    </div>
+
+    <div class="sidebar-foot">
+      <button class="ghost-btn danger" (click)="signOut()">Sign out</button>
+    </div>
+  
+  </aside>
+
+  <main class="main-panel">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-only" (click)="toggleSidebar()">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+          <h1 class="topbar-title">Manager Workspace</h1>
+        </div>
+      </div>
+
+      <button class="ghost-btn" (click)="toggleTheme()">
+        {{ theme() === 'dark' ? 'Light mode' : 'Dark mode' }}
+      </button>
+    </header>
+
+    <section class="content">
+      @if (feedback()) {
+        <div class="banner">{{ feedback() }}</div>
+      }
+
+      @switch (activeNav()) {
+        @case ('dashboard') {
+          <div class="section-head">
+            <div>
+              <h2>Dashboard</h2>
+              <p>Review your team and task progress at a glance.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            @for (stat of dashboardStats(); track stat.label) {
+              <article class="card stat-card">
+                <span>{{ stat.label }} : </span>
+                <strong>{{ stat.value }}</strong>
+              </article>
+            }
+          </div>
+
+         
+        }
+
+        @case ('employees') {
+          <div class="section-head">
+            <div>
+              <p>Search by employee ID, name, username, or email. Sort by name and age only.</p>
+            </div>
+
+            <div class="actions-row">
+              <button class="ghost-btn" (click)="exportPdf()">Export PDF</button>
+              <button class="ghost-btn" (click)="exportExcel()">Export Excel</button>
+            </div>
+          </div>
+
+          <div class="card toolbar-card">
+            <div class="toolbar-grid">
+              <label class="field">
+                <span>Search</span>
+                <input type="text" [value]="searchQuery()" (input)="onSearch($event)" placeholder="EMP ID, name, username, email" />
+              </label>
+              <label class="field">
+                <span>Role</span>
+                <select [value]="roleFilter()" (change)="setRoleFilter($any($event.target).value)">
+                  <option value="ALL">All roles</option>
+                  <option value="EMPLOYEE">Employee</option>
+                  <option value="MANAGER">Manager</option>
+                  <option value="HR">HR</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Age Range</span>
+                <select [value]="ageFilter()" (change)="setAgeFilter($any($event.target).value)">
+                  <option value="ALL">All ages</option>
+                  <option value="18-25">18-25</option>
+                  <option value="26-35">26-35</option>
+                  <option value="36-45">36-45</option>
+                  <option value="46+">46+</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Location</span>
+                <select [value]="locationFilter()" (change)="setLocationFilter($any($event.target).value)">
+                  <option value="ALL">All locations</option>
+                  @for (location of availableLocations(); track location) {
+                    <option [value]="location">{{ location }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <button class="ghost-btn inline-btn" (click)="resetFilters()">Reset Filters</button>
+          </div>
+
+          <div class="table-card">
+            <table>
+              <thead class="table-head">
+                <tr>
+                  <th>S.No</th>
+                  <th>Photo</th>
+                  <th>Employee ID</th>
+                  <th (click)="toggleSort('firstName')">Name {{ sortIndicator('firstName') }}</th>
+                  <th>Username</th>
+                  <th>Email</th>
+                  <th (click)="toggleSort('age')">Age {{ sortIndicator('age') }}</th>
+                  <th>Gender</th>
+                  <th>Role</th>
+                  <th>Location</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (employee of paginatedEmployees(); track employee.id; let i = $index) {
+                  <tr>
+                    <td>{{ (currentPage() - 1) * pageSize + i + 1 }}</td>
+                    <td>
+                      <div class="avatar-cell">
+                        @if (employee.profilePic) {
+                          <img class="table-avatar" [src]="employee.profilePic" [alt]="employee.firstName" />
+                        } @else {
+                          <div class="avatar-fallback">{{ employee.firstName.charAt(0) }}{{ employee.lastName.charAt(0) }}</div>
+                        }
+                      </div>
+                    </td>
+                    <td>{{ employee.empId }}</td>
+                    <td>{{ employee.firstName }} {{ employee.lastName }}</td>
+                    <td>{{ employee.username }}</td>
+                    <td>{{ employee.email }}</td>
+                    <td>{{ getAge(employee.dob) || '-' }}</td>
+                    <td>{{ employee.gender || '-' }}</td>
+                    <td>{{ employee.role }}</td>
+                    <td>{{ employee.location || '-' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="9" class="empty-row">No employees found for the current filters.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <div class="table-footer">
+              <span>Showing {{ paginatedEmployees().length }} of {{ filteredEmployees().length }} employees</span>
+              <div class="pager">
+                <button class="ghost-btn compact-btn" (click)="goToPreviousPage()" [disabled]="currentPage() === 1">Prev</button>
+                <span>Page {{ currentPage() }} / {{ totalPages() }}</span>
+                <button class="ghost-btn compact-btn" (click)="goToNextPage()" [disabled]="currentPage() === totalPages()">Next</button>
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('projects') {
+          <div class="section-head">
+            <div>
+              <h2>My Team</h2>
+              <p>Employees assigned under you. You can also request their removal.</p>
+            </div>
+          </div>
+
+          <div class="grid two-col">
+            @for (member of teamMembers(); track member.id) {
+              <article class="card list-item">
+                <strong>{{ member.firstName }} {{ member.lastName }}</strong>
+                <span>{{ member.empId }} • {{ member.email }}</span>
+                <span>Age: {{ getAge(member.dob) || '-' }} • Location: {{ member.location || '-' }}</span>
+                <!-- <button class="ghost-btn compact-btn danger" (click)="requestRemoval(member.id)">
+                  {{ member.removalRequested ? 'Removal Requested' : 'Request Removal' }}
+                </button> -->
+              </article>
+            } @empty {
+              <div class="card"><p class="muted">No team members assigned yet.</p></div>
+            }
+          </div>
+        }
+
+        @case ('assign') {
+          <div class="section-head">
+            <div>
+              <h2>Task Management</h2>
+              <p>Assign work by employee name, username, email, or employee ID.</p>
+            </div>
+          </div>
+
+          <div class="grid two-col">
+            <form class="card form-card" (ngSubmit)="assignTask()">
+             <label class="field">
+  <span>Employee</span>
+
+  <select 
+    [(ngModel)]="taskForm.employeeIdentifier" 
+    name="employeeIdentifier">
+
+    <option value="">Select Employee</option>
+  @for (member of teamMembers(); track member.id) {
+      <option [value]="member.empId">
+        {{ member.firstName }} {{ member.lastName }} ({{ member.empId }})
+      </option>
+    }
+
+  </select>
+</label>
+              <label class="field"><span>Task Title</span><input [(ngModel)]="taskForm.title" name="title" /></label>
+              <label class="field"><span>Task Description</span><textarea [(ngModel)]="taskForm.description" name="description" rows="5"></textarea></label>
+              <button class="primary-btn" type="submit">Assign Task</button>
+            </form>
+
+            <div class="card list-card">
+              <h3>Pending Tasks</h3>
+              <div class="stack-list">
+                @for (task of pendingTasks(); track task.id) {
+                  <div class="list-item">
+                    <strong>{{ task.title }}</strong>
+                    <span>{{ task.employeeName }} ({{ task.employeeEmpId }})</span>
+                    <span>{{ task.description }}</span>
+                  </div>
+                } @empty {
+                  <p class="muted">No pending tasks.</p>
+                }
+              </div>
+
+              <h3>Completed Tasks</h3>
+              <div class="stack-list">
+                @for (task of completedTasks(); track task.id) {
+                  <div class="list-item">
+                    <strong>{{ task.title }}</strong>
+                    <span>{{ task.employeeName }} ({{ task.employeeEmpId }})</span>
+                    <span>{{ task.description }}</span>
+                  </div>
+                } @empty {
+                  <p class="muted">No completed tasks yet.</p>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @case ('profile') {
+          <div class="section-head">
+            <div>
+              <h2>Manager Profile</h2>
+              <p>Edit your manager account information.</p>
+            </div>
+
+            @if (!isEditingProfile()) {
+              <button class="primary-btn" (click)="startProfileEdit()">Edit Profile</button>
+            }
+          </div>
+
+          <div class="card">
+            @if (!isEditingProfile()) {
+              @if (profile(); as user) {
+                <div class="profile-hero">
+                  @if (user.profilePic) {
+                    <img class="profile-avatar" [src]="user.profilePic" [alt]="user.firstName" />
+                  } @else {
+                    <div class="profile-avatar profile-avatar-fallback">{{ user.firstName.charAt(0) }}{{ user.lastName.charAt(0) }}</div>
+                  }
+                </div>
+                <div class="profile-grid">
+                  <div><span>Name</span><strong>{{ user.firstName }} {{ user.lastName }}</strong></div>
+                  <div><span>Employee ID</span><strong>{{ user.empId }}</strong></div>
+                  <div><span>Username</span><strong>{{ user.username }}</strong></div>
+                  <div><span>Email</span><strong>{{ user.email }}</strong></div>
+                  <div><span>Age</span><strong>{{ getAge(user.dob) || '-' }}</strong></div>
+                  <div><span>Gender</span><strong>{{ user.gender || '-' }}</strong></div>
+                  <div><span>Phone</span><strong>{{ user.contactNumber || '-' }}</strong></div>
+                  <div><span>Location</span><strong>{{ user.location || '-' }}</strong></div>
+                </div>
+              }
+            }
+
+            @if (isEditingProfile()) {
+              <form class="form-card" (ngSubmit)="saveProfile()">
+                <div class="form-grid">
+                  <label class="field"><span>First Name</span><input [(ngModel)]="profileForm.firstName" name="profileFirstName" /></label>
+                  <label class="field"><span>Last Name</span><input [(ngModel)]="profileForm.lastName" name="profileLastName" /></label>
+                  <label class="field"><span>Username</span><input [(ngModel)]="profileForm.username" name="profileUsername" /></label>
+                  <label class="field"><span>Email</span><input [(ngModel)]="profileForm.email" name="profileEmail" /></label>
+                  <label class="field"><span>Date of Birth</span><input [(ngModel)]="profileForm.dob" name="profileDob" type="date" /></label>
+                  <label class="field"><span>Contact</span><input [(ngModel)]="profileForm.contactNumber" name="profileContact" /></label>
+                  <label class="field"><span>Location</span><input [(ngModel)]="profileForm.location" name="profileLocation" /></label>
+                </div>
+                <div class="actions-row">
+                  <button type="button" class="ghost-btn" (click)="cancelProfileEdit()">Cancel</button>
+                  <button type="submit" class="primary-btn">Save Profile</button>
+                </div>
+              </form>
+            }
+          </div>
+        }
+      }
+    </section>
+  </main>
+</div>
